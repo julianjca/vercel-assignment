@@ -17,21 +17,25 @@ export default function SearchForm({ categories }: { categories: Category[] }) {
 
   // Resync only on URL changes this form didn't make, so a landing search can't overwrite typing.
   const urlKey = searchParams.toString();
-  const [syncedKey, setSyncedKey] = useState(urlKey);
-  if (urlKey !== syncedKey) {
-    setSyncedKey(urlKey);
-    setQuery(searchParams.get("q") ?? "");
-    setCategory(searchParams.get("category") ?? "");
+  const [seenKey, setSeenKey] = useState(urlKey);
+  const [pushedKey, setPushedKey] = useState(urlKey);
+  if (urlKey !== seenKey) {
+    setSeenKey(urlKey);
+    if (urlKey !== pushedKey) {
+      setPushedKey(urlKey);
+      setQuery(searchParams.get("q") ?? "");
+      setCategory(searchParams.get("category") ?? "");
+    }
   }
 
-  useEffect(() => () => clearTimeout(timer.current), [syncedKey]);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   function search(nextQuery: string, nextCategory: string) {
     clearTimeout(timer.current);
     const params = new URLSearchParams();
     if (nextQuery.trim()) params.set("q", nextQuery.trim());
     if (nextCategory) params.set("category", nextCategory);
-    setSyncedKey(params.toString());
+    setPushedKey(params.toString());
     startTransition(() => router.replace(params.size ? `/search?${params}` : "/search", { scroll: false }));
   }
 
