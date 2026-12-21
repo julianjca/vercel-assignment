@@ -1,36 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vercel Daily
 
-## Getting Started
+A news site built with Next.js 16 for the Vercel Partner Certification. It reads articles from the Vercel Daily News API.
 
-First, run the development server:
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local   # then set VERCEL_PROTECTION_BYPASS
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`VERCEL_PROTECTION_BYPASS` is the API's protection bypass token. Set it in the deployment's environment variables too.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Routes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Route | What it renders |
+|---|---|
+| `/` | Breaking news banner, featured story hero, grid of 6 featured articles |
+| `/articles/[slug]` | Full article and trending articles, for subscribers |
+| `/articles/[slug]/paywall` | Headline, image, first paragraph and a subscribe prompt, for everyone else |
+| `/search` | Search with a category filter; the query and category live in the URL |
 
-## Learn More
+## How it works
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Caching:** Cache Components are on. API reads in `src/lib/api.ts` use `"use cache"` with `cacheLife`, so pages prerender as static shells. Request-specific parts (breaking news, trending, subscription state, search results) stream in behind `<Suspense>`.
+- **Subscriptions:** the Server Actions in `src/app/actions.ts` create or deactivate a subscription through the API and keep its token in an HTTP-only session cookie.
+- **Paywall:** `src/proxy.ts` rewrites `/articles/[slug]` to the paywall route when the cookie is missing. The URL stays the same, and non-subscribers never receive the full article body.
+- **Search:** `src/components/search-form.tsx` debounces typing (from 3 characters) and also searches on Enter, the Search button or a category change. It writes the query to the URL, and `src/app/search/page.tsx` filters on the server from those params.

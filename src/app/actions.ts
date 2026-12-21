@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { createSubscription, setSubscriptionActive } from "../lib/api";
 import { SUBSCRIPTION_COOKIE } from "../lib/subscription";
@@ -15,8 +14,6 @@ export async function subscribe() {
     secure: process.env.NODE_ENV === "production",
     path: "/",
   });
-  // Drops prefetched article routes from the client cache; they were rendered for the old paywall state.
-  revalidatePath("/", "layout");
 }
 
 export async function unsubscribe() {
@@ -24,5 +21,4 @@ export async function unsubscribe() {
   const token = jar.get(SUBSCRIPTION_COOKIE)?.value;
   if (token) await setSubscriptionActive(token, false);
   jar.delete(SUBSCRIPTION_COOKIE);
-  revalidatePath("/", "layout");
 }
